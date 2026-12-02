@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>common-ui 버전 기록</title>
+<link rel="stylesheet" href="./dist/tokens.css">
+<link rel="stylesheet" href="./dist/controls.css">
+<style>
+  /*
+    이 페이지의 <style> 은 guide.html 의 것을 줄여 옮긴 것이다. 두 파일이
+    같은 셸(ns-header + ns-sidebar)을 세우므로 높이 체인과 셸 레이아웃 규칙은
+    같아야 한다.
+
+    guide.html 의 타이포그래피 규칙에는 :not(:where(.demo *, ns-dialog *))
+    가드가 붙어 있는데 여기에는 없다. 그 가드는 **이 페이지의 산문 규칙이
+    라이브러리가 그리는 영역을 덮는 것**을 막는 것이고, 그 영역은 guide.html
+    에서 .demo 컨테이너와 명령형 대화상자 둘이었다. 이 페이지에는 데모도
+    대화상자도 없다 — 라이브러리가 문서 트리에 그리는 것은 헤더 actions slot 에
+    넣은 <a class="ns-button"> 하나뿐이고, 여기에는 a 규칙이 없다. 지켜 줄
+    상대가 없는 가드는 보호가 아니라 잡음이므로 붙이지 않는다. **데모를 이
+    페이지에 더하면 그 판단이 바뀐다** — guide.html 의 그 주석을 먼저 읽는다.
+  */
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    color: var(--ns-color-fg);
+    background: var(--ns-color-surface-sunken);
+  }
+  h1 { font-size: var(--ns-font-size-xl); line-height: var(--ns-line-height-xl); }
+  h2 {
+    margin-top: var(--ns-space-8);
+    padding-top: var(--ns-space-6);
+    border-top: 1px solid var(--ns-color-line);
+    font-size: var(--ns-font-size-lg);
+    line-height: var(--ns-line-height-lg);
+  }
+  h3 { font-size: var(--ns-font-size-sm); color: var(--ns-color-fg-muted); text-transform: uppercase; letter-spacing: .05em; }
+  p, li { font-size: var(--ns-font-size-sm); line-height: 1.7; color: var(--ns-color-fg-body); }
+  code { font-size: var(--ns-font-size-xs); background: var(--ns-color-surface-hover); padding: 0 .25em; border-radius: var(--ns-radius-badge); }
+
+  table { width: 100%; border-collapse: collapse; margin: var(--ns-space-4) 0; }
+  th, td {
+    border-bottom: 1px solid var(--ns-color-line);
+    padding: var(--ns-space-2) var(--ns-space-3);
+    text-align: left;
+    font-size: var(--ns-font-size-xs);
+    line-height: var(--ns-line-height-sm);
+    vertical-align: top;
+  }
+  th { color: var(--ns-color-fg-muted); font-weight: var(--ns-weight-semibold); }
+  td code { background: none; padding: 0; }
+
+  /* 각 절 머리의 dist/ 표시. 값이 둘뿐이라 색을 나누지 않고 굵기로만 가른다. */
+  .dist {
+    margin: 0;
+    font-size: var(--ns-font-size-xs);
+    line-height: var(--ns-line-height-xs);
+    color: var(--ns-color-fg-muted);
+  }
+
+  /*
+    dist 가 없을 때 띄우는 경고. guide.html 은 이것을 인라인 style 로 넣지만
+    여기서는 클래스로 둔다 — check-tokens.mjs 의 규칙 ⑤ 는 <style> 안만 보므로
+    인라인으로 두면 리터럴 색이 검사를 통과한다. 클래스로 두면 그 방어 안에 든다.
+  */
+  .missing-dist {
+    margin: 0;
+    padding: var(--ns-space-3);
+    background: var(--ns-color-danger-surface);
+    color: var(--ns-color-danger);
+    font-size: var(--ns-font-size-sm);
+  }
+
+  /*
+    코드 블록의 두 값은 guide.html 과 같은 이유로 light-dark() 한 쌍이다 —
+    --ns-color-fg 를 배경으로 쓰면 다크에서 뒤집히는데 짝인 글자색을 리터럴로
+    못박으면 흰 바탕에 흰 글씨가 된다.
+  */
+  pre {
+    margin: var(--ns-space-2) 0 0;
+    padding: var(--ns-space-3);
+    overflow-x: auto;
+    border-radius: var(--ns-radius-panel);
+    background: light-dark(var(--ns-color-fg), var(--ns-color-surface-hover));
+    color: light-dark(var(--ns-color-surface), var(--ns-color-fg));
+    font-size: var(--ns-font-size-xs);
+    line-height: 1.6;
+  }
+
+  /* 사이드바의 overflow-y 가 동작하려면 높이 체인이 끊기지 않아야 한다. */
+  html, body { height: 100%; }
+  body { display: flex; flex-direction: column; }
+  .shell { display: flex; flex: 1; min-height: 0; }
+  main { flex: 1; overflow-y: auto; padding: var(--ns-space-8) var(--ns-space-6) 6rem; }
+  main > * { max-width: 56rem; }
+</style>
+</head>
+<body>
+
+<ns-header project-name="common-ui 버전 기록" sidebar-open id="changelog-header">
+  <!--
+    헤더의 이 링크는 목차(index.html)로 간다. guide.html 로 직접 보내지 않는
+    이유는 두 내용 페이지가 서로를 가리키기 시작하면 페이지가 늘 때마다 링크가
+    제곱으로 늘기 때문이다 — 목차 하나를 거치면 어느 페이지에서든 나머지 전부가
+    두 번에 닿고, 새 페이지는 목차에 한 줄만 더하면 된다.
+  -->
+  <a class="ns-button ns-button--ghost ns-button--sm" slot="actions" href="./index.html">목차</a>
+</ns-header>
+
+<div class="shell">
+  <!--
+    셸의 모양과 이유는 guide.html 과 같다. default-open 과 data-ns-open 을
+    함께 두는 까닭도 같다 — data-ns-open 은 tokens.css 의 :not(:defined) 예약이
+    읽어 upgrade 전 폭을 잡고, default-open 은 upgrade 시점에 Lit 의 속성
+    컨버터가 내부 상태를 세우게 해서 첫 updated() 가 data-ns-open 을 지우지
+    않게 한다. 둘 중 하나만 두면 그 구간에 폭이 튄다.
+  -->
+  <ns-sidebar default-open data-ns-open id="changelog-nav">
+    <ns-nav-group collapsible heading="0.7.x">
+      <ns-nav-item href="#v0-7-0" label="v0.7.0" active></ns-nav-item>
+    </ns-nav-group>
+    <ns-nav-group collapsible heading="0.6.x">
+      <ns-nav-item href="#v0-6-2" label="v0.6.2"></ns-nav-item>
+      <ns-nav-item href="#v0-6-1" label="v0.6.1"></ns-nav-item>
+      <ns-nav-item href="#v0-6-0" label="v0.6.0"></ns-nav-item>
+    </ns-nav-group>
+    <ns-nav-group collapsible heading="0.5.x">
+      <ns-nav-item href="#v0-5-8" label="v0.5.8"></ns-nav-item>
+      <ns-nav-item href="#v0-5-7" label="v0.5.7"></ns-nav-item>
+      <ns-nav-item href="#v0-5-6" label="v0.5.6"></ns-nav-item>
+      <ns-nav-item href="#v0-5-5" label="v0.5.5"></ns-nav-item>
+      <ns-nav-item href="#v0-5-4" label="v0.5.4"></ns-nav-item>
+      <ns-nav-item href="#v0-5-3" label="v0.5.3"></ns-nav-item>
+      <ns-nav-item href="#v0-5-2" label="v0.5.2"></ns-nav-item>
+      <ns-nav-item href="#v0-5-1" label="v0.5.1"></ns-nav-item>
+      <ns-nav-item href="#v0-5-0" label="v0.5.0"></ns-nav-item>
+    </ns-nav-group>
+  </ns-sidebar>
+
+  <main>
+  <h1>버전 기록</h1>
+  <p>
+    태그마다 <strong>무엇이 바뀌었는지 · 왜 그랬는지 · 이주 코드</strong>를 담는다.
+    새 버전이 위에 온다.
+  </p>
+  <p>
+    <code>README.md</code> 의 <strong>릴리스</strong> 표는 태그와 한 줄 요약만 갖고,
+    그보다 긴 것은 전부 이 페이지에 있다. <strong>같은 사실을 두 곳에 적지 않는다</strong> —
+    두 곳에 함께 있는 것은 <strong>태그 목록</strong> 하나이고, 그 둘이 어긋나지 않는지는
+    <code>scripts/check-controls.mjs</code> 가 양방향으로 대조한다.
+  </p>
+  <p>
+    <strong><code>dist/</code> 가 바뀌었는지를 태그마다 적는 이유.</strong>
+    안 바뀐 릴리스는 설치해도 화면이 그대로다. 그런데 소비자가 그것을 알 방법은
+    태그를 둘 받아 <code>diff -rq</code> 하는 것밖에 없다 — 버전 번호만 보고는
+    산출물이 그대로인지 알 수 없으므로 여기 적는다. 문서만 고친 릴리스도 태그를
+    다시 잘라야 하는 까닭은 <code>guide.html</code> 과 이 파일이
+    <code>package.json</code> 의 <code>files</code> 에 들어 있어 패키지와 함께
+    배포되기 때문이다.
+  </p>
+  <p>
+    <strong><code>v0.4.0</code> 이하는 여기에 없다.</strong> 이 기록은 <code>README.md</code> 의
+    릴리스 표와 같은 범위이고, 그 표는 <code>v0.5.0</code> 부터 담는다. 지운 절이 다루던
+    태그는 git 에서 여전히 설치할 수 있다 — 문서에서만 뺐다.
+  </p>
+
+  <h2 id="v0-7-0">v0.7.0</h2>
+  <p class="dist"><code>dist/</code> 변경 · <strong>breaking 없음</strong></p>
+  <p>
+    <strong>새 이름만 늘었다.</strong> 기존 토큰·클래스·컴포넌트의 값과 모양은 그대로라 올려도 화면이
+    바뀌지 않는다. 바뀌는 것은 새 이름을 쓰기 시작한 자리뿐이다.
+  </p>
+  <p>
+    첫 소비자(tech-ops)가 손으로 만들던 조합 — 숫자 타일 · 상태 배지 · 저장소 선택 카드 · 기간 칩 ·
+    단계 목록 · 히트맵 색 — 을 키트로 올렸다. 앱마다 다시 만들면 위계와 밀도가 앱마다 갈린다.
+  </p>
+
+  <h3>토큰</h3>
+  <table>
+    <thead><tr><th>이름</th><th>뜻</th></tr></thead>
+    <tbody>
+      <tr><td><code>--ns-chart-empty</code> · <code>seq-1..5</code> · <code>seq-alt-1..5</code> · <code>cat-1..6</code></td><td>차트·데이터 색. 값을 색으로 읽는 자리는 이것만 쓴다</td></tr>
+      <tr><td><code>--ns-color-warn-text</code> · <code>success-text</code> · <code>danger-text</code></td><td>상태 <strong>글자</strong>색. 흰 표면과 자기 <code>*-surface</code> 위 4.5:1 이상</td></tr>
+      <tr><td><code>--ns-color-accent-surface</code></td><td>옅은 강조 면(선택 카드 · 강조 배지)</td></tr>
+      <tr><td><code>--ns-font-sans</code> · <code>--ns-font-mono</code></td><td>시스템 글꼴 목록. 패키지는 글꼴을 강제하지 않는다</td></tr>
+      <tr><td><code>--ns-card-padding-compact</code></td><td>빽빽한 카드 여백(1rem)</td></tr>
+    </tbody>
+  </table>
+  <p>
+    이름이 <code>-fg</code> 가 아니라 <code>-text</code> 인 이유: 이 패키지에서 <code>-fg</code> 는
+    채움면 위의 글자다(<code>danger-fg</code> 는 빨간 버튼 위 흰 글자). <code>brand.css</code> 는 새 색
+    토큰 21 개도 덮어 이제 44 개를 덮는다 — 책에 없어 유도한 차트 칸은 그 파일 주석에 † 로 표시했다.
+  </p>
+
+  <h3>클래스 · React</h3>
+  <table>
+    <thead><tr><th>클래스</th><th>React</th><th>자리</th></tr></thead>
+    <tbody>
+      <tr><td><code>.ns-choice-card</code></td><td><code>ChoiceCard</code></td><td>설명 달린 큰 선택지(radio·checkbox)</td></tr>
+      <tr><td><code>.ns-segmented</code></td><td><code>SegmentedControl</code></td><td>짧은 보기 전환(라디오 묶음)</td></tr>
+      <tr><td><code>.ns-stat</code></td><td><code>StatTile</code></td><td>이름 · 큰 숫자 · 보조 줄</td></tr>
+      <tr><td><code>.ns-steps</code></td><td><code>Steps</code></td><td>원형 번호 순서 목록</td></tr>
+      <tr><td><code>.ns-badge</code> (<code>--ok·warn·risk·accent·strong</code>)</td><td><code>Badge</code></td><td>상태 라벨</td></tr>
+      <tr><td><code>.ns-empty-state</code></td><td><code>EmptyState</code></td><td>비어 있음 + 할 일</td></tr>
+      <tr><td><code>.ns-card--compact</code></td><td><code>Card density="compact"</code></td><td>빽빽한 카드</td></tr>
+      <tr><td><code>.ns-num</code></td><td>—</td><td>숫자: 고정폭 + 자릿수 고정</td></tr>
+    </tbody>
+  </table>
+
+  <h3>검사</h3>
+  <p>
+    <code>check-tokens</code> 에 둘이 늘었다. ⑥ <code>brand.css</code> 는 <code>tokens.css</code> 에 있는 이름만
+    덮는다(오타가 조용히 무효가 되는 것을 막는다). ⑦ 차트 척도가 1 부터 빈 칸 없이 이어지고 seq 와 seq-alt 의
+    단계 수가 같으며, <code>brand.css</code> 는 차트 토큰을 덮으려면 전부 덮는다.
+  </p>
+
+  <h3>소비자가 할 일</h3>
+  <p>
+    없다. 쓰려면 <a href="./guide.html#tokens-chart">차트 색</a>, <a href="./guide.html#ns-choice-card">새 클래스 여섯</a>
+    절을 본다. 히트맵·막대에 <code>--ns-color-line*</code> 이나 강조색을 빌려 쓰던 앱은 차트 토큰으로 옮기는 것을 권한다.
+  </p>
+
+  <h2 id="v0-6-2">v0.6.2</h2>
+  <p class="dist"><code>dist/</code> 변경 · <strong>breaking 없음</strong></p>
+  <p>
+    <strong><code>brand.css</code> 를 부르는 화면만 바뀐다.</strong> 색 토큰 다섯 개의
+    값이 옮겨졌고 이름·개수는 그대로다. <code>brand.css</code> 를 부르지 않는 화면은
+    한 픽셀도 안 바뀐다.
+  </p>
+  <p>
+    첫 소비자(tech-ops)를 원본 화면과 나란히 놓고 보니 세 가지가 눈에 걸렸다 —
+    <strong>카드 테두리가 황토색</strong>, <strong>입력칸 테두리가 검정에 가까움</strong>,
+    <strong>주 버튼이 본문 글자에 묻힘</strong>. 셋 다 <code>brand.css</code> 의 값
+    고르기에서 왔다.
+  </p>
+
+  <h3>무엇이 바뀌었나</h3>
+  <table>
+    <thead><tr><th>토큰</th><th>v0.6.1</th><th>v0.6.2</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td><code>--ns-color-line</code></td><td>#E9D2AE</td><td>#DDDCD3</td><td>장식선은 중립 회색(브랜드북 grayish-100). 카드 대비 1.47 → 1.38:1</td></tr>
+      <tr><td><code>--ns-color-line-strong</code></td><td>#533C32</td><td>#988A84</td><td>입력 테두리 10.19 → 3.33:1 — WCAG 1.4.11 의 3:1 을 넘는 가장 옅은 값</td></tr>
+      <tr><td><code>--ns-color-accent-fill</code></td><td>#3B2411 / #E9D2AE</td><td>#533C32 / #A3A19E</td><td>주 버튼과 본문 글자의 명도차(OKLab ΔL) 0.109 → 0.203, 다크 0.057 → 0.221</td></tr>
+      <tr><td><code>--ns-color-accent-fill-hover</code></td><td>#190E05 / #F1E6DA</td><td>#3B2411 / #C7C3BC</td><td>채움보다 한 단계 짙게(라이트)·밝게(다크)</td></tr>
+      <tr><td><code>--ns-color-accent-fill-fg</code></td><td>#F1E6DA / #3B2411</td><td>#F1E6DA / #190E05</td><td>글자 대비 8.29:1, 다크 7.37:1</td></tr>
+    </tbody>
+  </table>
+  <p>
+    값은 라이트 / 다크 순서다. 다크의 <code>line</code> 두 개는 그대로다.
+  </p>
+
+  <h3>고르지 않은 후보</h3>
+  <p>
+    주 버튼을 브랜드 블루 <code>#8394B8</code> 로 바꾸는 안도 쟀다. 명도차는 더
+    컸지만(0.490) <strong>페이지 배경과의 경계가 2.87:1 로 3:1 에 못 미치고</strong>,
+    블루가 브랜드북에서 <code>status.info</code>·차트 1번 색이라 의미가 겹쳐 버렸다.
+    실측 원자료와 캡처는 tech-ops 저장소 <code>docs/ui-kit-hardening/u1/</code> 에 있다.
+  </p>
+
+  <h3>소비자가 할 일</h3>
+  <p>
+    없다. <code>accent-fill</code> 을 아바타·강조 배지·히트맵 같은 <strong>버튼이 아닌
+    자리</strong>에 빌려 쓴 화면은 그 자리 색도 같이 옅어진다 — 캡처로 한 번 확인한다.
+  </p>
+
+  <h2 id="v0-6-1">v0.6.1</h2>
+  <p class="dist"><code>dist/</code> 그대로 · <strong>breaking 없음</strong></p>
+  <p>
+    <strong>문서만 바뀐다.</strong> <code>v0.6.0</code> 이 <code>brand.css</code> 를
+    더했으나 <code>guide.html</code> 에는 그 이름이 <strong>한 번도 나오지
+    않았다</strong> — <code>README.md</code> 와 이 페이지에만 있었다. 안내서만 보는
+    소비자는 파일이 있다는 것을 알 방법이 없었다.
+  </p>
+  <p>
+    <strong>이 기록에서 처음으로 <code>dist/</code> 가 그대로인 태그다.</strong>
+    <code>src/</code> 를 한 줄도 고치지 않았고, 빌드 산출물을 <code>v0.6.0</code> 의
+    것과 <code>diff -rq</code> 해 전부 같음을 확인했다. 설치해도 화면은 그대로다 —
+    <strong>받는 것은 <code>node_modules</code> 안의 안내서뿐이다.</strong>
+  </p>
+
+  <h3>무엇이 늘었나</h3>
+  <p>
+    <code>guide.html</code> 네 자리에 <code>brand.css</code> 연결법이 생겼다.
+    <strong>설치</strong> 절은 <code>aliases.css</code> 옆에 선택 파일로,
+    <strong>환경별 연동</strong> 은 세 예시 앞에 자리가 어디든 같다는 한 문단으로,
+    <strong>순수 HTML</strong> 의 link 목록은 <code>tokens.css</code> 다음 줄로,
+    그리고 <strong>디자인 토큰 → 브랜드 테마</strong>(<code>#tokens-brand</code>)가
+    본진이다.
+  </p>
+  <p>
+    가장 크게 적은 것은 <strong>순서가 곧 결과라는 것</strong>이다. 두 파일 다
+    <code>:root</code> 에 같은 이름을 선언하므로 특정도가 무승부이고 승자를 문서
+    순서가 정한다 — <code>tokens.css</code> 앞에 두면 아무 일도 일어나지 않는다.
+    <code>aliases.css</code> 와 <code>color-scheme</code> 에 이어
+    <strong>순서 종속이 남은 세 번째 자리</strong>다.
+  </p>
+  <p>
+    <strong>안내서 자신은 <code>brand.css</code> 를 부르지 않는다.</strong> 브랜드가
+    아닌 화면(내부 도구·데모)은 부르지 않는다는 <code>v0.6.0</code> 의 지침에 데모가
+    해당하므로, 그 사실을 절 안에 밝혀 두 문서가 다른 말을 하지 않게 했다.
+  </p>
+
+  <h3>곁들여 고친 것 둘</h3>
+  <p>
+    <strong>이 페이지의 사이드바에 <code>v0.6.0</code> 항목이 없었다.</strong> 절은
+    있는데 목록에 오르지 않아, 가장 새 릴리스로 가는 링크만 빠져 있었다.
+    <code>0.6.x</code> 그룹을 만들어 둘을 함께 담는다.
+  </p>
+  <p>
+    <code>guide.html</code> 의 스타일 주석이 <code>#tokens</code> 절 스와치를
+    <strong>19 개</strong>라고 두 번 적었으나 실제 배열은 <strong>21 개</strong>다.
+    <code>code</code> 에만 <code>.demo</code> 가드를 붙이지 않는 이유를 적은 자리이고,
+    근거의 하나가 "가드를 붙이면 그 라벨들이 칩 모양을 잃는다" 라 개수가 판단의
+    무게를 싣는다. 드리프트가 아니라 처음부터 틀린 숫자였다 — 주석과 배열이 같은
+    커밋에서 함께 들어왔다.
+  </p>
+
+  <h2 id="v0-6-0">v0.6.0</h2>
+  <p class="dist"><code>dist/</code> 변경 · <strong>breaking 없음</strong></p>
+  <p>
+    <strong>브랜드 테마 파일 <code>brand.css</code> 를 더한다.</strong>
+    기존 파일은 하나도 바뀌지 않는다 — 임포트하지 않으면 화면이 그대로다.
+    minor 를 올린 것은 공개 진입점(<code>exports</code>)이 하나 늘었기 때문이다.
+  </p>
+
+  <h3>무엇인가</h3>
+  <p>
+    <code>tokens.css</code> 의 <strong>색 토큰 23 개를 readyyoung 브랜드
+    팔레트로 덮는</strong> 옵트인 파일이다. 치수·타이포·radius 토큰은 건드리지
+    않는다 — 브랜드와 무관하고 컴포넌트가 자기 여백 계산에 쓰는 값이라
+    바꾸면 레이아웃이 어긋난다.
+  </p>
+  <pre><code>@import "@pnblab/common-ui/tokens.css";
+@import "@pnblab/common-ui/brand.css";     /* 이 한 줄 */
+@import "@pnblab/common-ui/controls.css";</code></pre>
+  <p>
+    <strong><code>tokens.css</code> 다음에 온다.</strong> 같은 <code>:root</code>
+    에 같은 이름을 다시 정의하는 것이 하는 일의 전부이므로 순서가 곧 결과다.
+  </p>
+
+  <h3>왜 기본 팔레트를 바꾸지 않았나</h3>
+  <p>
+    <code>tokens.css</code> 는 441 줄 중 <strong>340 줄이 주석</strong>이고,
+    그 안에 대비비 21 개와 밝기 참조 86 개가 값에 매여 있다 — "87.1% 는
+    <code>--ns-color-fg-body</code> 의 다크값이라 한 글자도 다르지 않다",
+    "포커스 링이 surface 에 11.99:1" 같은 문장들이다. 값만 갈아끼우면
+    <strong>그 백 개 넘는 사실 진술이 조용히 거짓이 된다.</strong>
+    이 저장소가 값 옆에 근거를 적어 온 이유가 바로 그 조용함을 막으려는
+    것이었으므로, 검증된 중립 팔레트와 그 추론을 그대로 두고 브랜드는 자기
+    근거를 자기 파일에 갖게 했다.
+  </p>
+  <p>
+    소비자 선택권도 함께 남는다 — 브랜드가 아닌 화면(내부 도구·데모)은
+    임포트하지 않으면 중립 팔레트 그대로다.
+  </p>
+
+  <h3>다크 절반은 브랜드북에 없던 것이다</h3>
+  <p>
+    라이트 절반은 readyyoung 브랜드 값 그대로다.
+    <strong>다크 절반은 유도한 것이다</strong> — 브랜드 팔레트가 자기 어두운 색
+    (essential-black · night-brown · earth-brown)을 이미 갖고 있어 그것을
+    바닥으로 쓰고 ivory·beige 를 글자로 뒤집었다. 파일 안의 대비비는 전부
+    WCAG 2.1 상대휘도로 계산한 실측값이다.
+  </p>
+  <p>
+    <strong>브랜드 승인 절차가 있다면 다크 팔레트로 한 번 확인받아야 한다.</strong>
+  </p>
+
+  <h3>알아둘 것 — 상태색은 글자에 못 쓴다</h3>
+  <p>
+    라이트에서 흰 배경 대비 <code>danger</code> 4.85 는 통과하지만
+    <code>warn</code> 2.16 · <code>success</code> 2.56 은 미달이다. 원천이
+    마케팅 팔레트라 UI 전경 대비를 겨냥해 고른 색이 아니기 때문이고,
+    브랜드 팔레트의 성질이지 이 파일의 결함이 아니다. 배지처럼 테두리·점·배경
+    조합으로 의미를 주고 글자는 본문색으로 둔다.
+    <strong>다크에서는 한 단계 밝은 accent-300 을 쓰므로 셋 다 통과한다</strong>
+    (6.91 · 9.95 · 8.76).
+  </p>
+
+  <h2 id="v0-5-8">v0.5.8</h2>
+  <p class="dist"><code>dist/</code> 변경 · <strong>breaking 둘</strong></p>
+  <p>
+    <strong><code>ns-table</code> 이 자기 안에 세로 스크롤바를 갖던 것을 고친다.</strong>
+    소비자(<code>dashboard-shell</code>)가 Safari 에서 <strong>모든 표</strong>가 그렇다고
+    보내왔다. 아무도 세로 스크롤을 켜지 않았고 <code>max-height</code> 를 준 곳도 없었다.
+    Chrome 에서는 증상이 아예 없다. <code>controls.css</code> 의
+    <code>ns-table</code> 에 <code>overflow-y: hidden</code> 과
+    <code>flex-shrink: 0</code> 을 더한다 — <strong>두 선언이 서로 다른 것을 막는다.</strong>
+  </p>
+  <p>
+    <strong>원인은 두 겹이다.</strong> CSS 에는 「가로만 스크롤하는 상자」가 없다 —
+    CSS Overflow §3 이 한 축이 스크롤 값이면 다른 축의 <code>visible</code> 을
+    <code>auto</code> 로 계산하므로, <code>overflow-x: auto</code> 하나만 써도
+    세로축이 <code>auto</code> 가 된다(두 엔진 모두 실측). 여기에 WebKit 이
+    <strong>flex·grid 항목이 된 스크롤 상자에 가로 스크롤바 두께를 항목 높이에 더하지
+    않는다</strong>는 두 번째 사실이 겹친다. 두께만큼 세로로 넘치고, 그 넘침이 세로
+    스크롤바를 부른다 — 스크롤바가 스크롤바를 부르는 것이다. WKWebView 와 헤드리스
+    Blink 로 나란히 쟀다: WebKit 은 <code>clientHeight 420 · scrollHeight 437</code>,
+    Blink 는 두께를 더해(452 = 437 + 15) 넘침이 0 이다.
+  </p>
+  <p>
+    <strong>두 번째 선언은 눌림을 막는다.</strong> 스크롤 상자는 flex 항목으로서 자동
+    최소 크기가 0 으로 풀리므로, 확정 높이의 flex column 사슬에 부족분이 내려오면
+    사슬에서 줄어들 수 있는 유일한 것이 표가 된다 — 내용은 그대로인 채 상자만 눌려
+    스크롤바만 남는다(실측: box 437 → WebKit 118.6 · Blink 120.2, <code>scrollHeight</code>
+    는 437 그대로). <strong><code>overflow-y: hidden</code> 이 이것을 대신하지
+    못한다</strong> — <code>hidden</code> 도 스크롤 상자라 자동 최소 크기는 여전히 0 이다.
+  </p>
+  <p>
+    <strong>breaking 둘.</strong> ① <strong><code>ns-table</code> 은 이제 세로로
+    스크롤하지 않는다</strong> — 높이가 제한된 상자(예: <code>max-height</code> 를 준
+    대화상자 본문)에 넣으면 스크롤 대신 잘린다. ② <strong>확정 높이 flex 사슬에서
+    표가 눌리지 않고 조상이 넘친다</strong> — 표가 눌려 있던 자리에서는 이제 조상이
+    넘치거나 스크롤한다. 되돌리려면 <strong>레이어 밖 규칙</strong>으로 덮는다
+    (<code>controls.css</code> 는 <code>@layer ns-controls</code> 안에 있다).
+  </p>
+  <script type="text/plain">
+    /* 그 표만 예전처럼 세로로 스크롤시켜야 한다면 — @layer 밖에 둔다 */
+    ns-table.scrolls { overflow-y: auto; flex-shrink: 1; min-height: 0 }
+  </script>
+  <p>
+    <strong>고르지 않은 선택지도 남긴다.</strong> 넘침 <em>자체</em>를 없앤 선언은
+    <code>overflow-x: scroll</code> 하나였다(실측: box 454, 넘침 0). 스크롤바가 늘
+    예약되므로 WebKit 이 레이아웃 때 그것을 계산에 넣는다. 대가가 <strong>전역</strong>이라
+    고르지 않았다 — 넘치지 않는 표에도 스크롤바 자리를 상시 예약하고(WebKit 17px ·
+    Blink 15px), 스크롤바가 공간을 차지하는 환경(Windows·Linux Chrome)에서는 모든 표
+    아래에 빈 막대가 생긴다. WebKit 한정 결함의 대가를 전 플랫폼이 치르게 된다.
+    <code>hidden</code> 은 기하를 고치지 못하고 <strong>스크롤바를 그리지 못하게
+    하는 것뿐</strong>이지만, 마지막 행의 아래 한 두께가 가로 스크롤바에 덮이는 것은
+    <strong>고치기 전에도 이미 그랬다</strong> — 순손실 없이 유령 세로바와 그 바가
+    먹던 가로 폭을 돌려받는다.
+  </p>
+  <p>
+    <strong>방아쇠를 끝까지 좁히지 못했다.</strong> 필요 조건 셋(공간을 차지하는
+    스크롤바 · 가로 넘침 · <code>ns-table</code> 이 flex·grid 항목)은 확정했지만,
+    그 위에 레이아웃 경로에 달린 요인이 하나 더 있다 —
+    <code>transform: scale()</code> 걸린 조상 안에서는 같은 조건에서도 재현되지 않았다.
+    소비자가 보고한 간헐성(「로드마다 나타났다 사라졌다」)의 정체가 이것으로 보이지만
+    확정하지 못했다. 두께 17px 도 상수가 아니다 — 같은 프로브에서 Blink 는 15px 이었고,
+    그 값은 플랫폼과 스크롤바 설정이 정한다. 그래서 어떤 선언도 두께를 숫자로 적지 않는다.
+  </p>
+  <p>
+    <strong>이 저장소의 육안 확인은 이 결함에 닿지 못한다.</strong>
+    <code>guide.html</code> 의 표 데모는 <code>display: block</code> 인 상자 안에 있어
+    일반 흐름이고, 그 자리에서는 WebKit 도 두께를 상자에 더해 증상이 나타나지 않는다.
+    확인은 소비자 프로젝트에서 해야 하고, 여기서 <code>npm run check</code> 가 초록인
+    것은 이 결함에 대해 아무 증거도 아니다. 이 태그에서 사람이 확인한 것은
+    <code>guide.html</code> 의 표가 여전히 가로로 스크롤한다는 것까지다.
+  </p>
+
+  <h2 id="v0-5-7">v0.5.7</h2>
+  <p class="dist"><code>dist/</code> 변경 · <strong>breaking 하나</strong></p>
+  <p>
+    <strong>이 태그에는 서로 무관한 두 작업이 함께 들어간다.</strong>
+    <code>Field</code> 의 서버 렌더 경고와, 이 저장소에서 동시에 진행되던
+    <code>ns-pagination</code> 변경 셋이다. breaking 은 <code>ns-pagination</code>
+    쪽에 하나 있고 <code>Field</code> 쪽에는 없다 — 아래 두 절로 나눠 적는다.
+  </p>
+
+  <h3><code>Field</code> — 서버 렌더 경로 경고</h3>
+  <p>
+    <strong><code>Field</code> 의 서버 렌더 경로에 경고 자리를 하나 더 둔다.</strong>
+    React 컴포넌트 하나가 소스를 바꿔서 <code>dist/</code> 가 바뀌지만
+    <strong>breaking 은 없다.</strong> <strong>런타임 동작도 바뀌지 않는다</strong> —
+    경고가 뜨는 경로가 하나 늘 뿐이다.
+  </p>
+  <p>
+    <code>v0.5.6</code> 의 경고는 이펙트 안에 있었는데, 정작 그 경고를 있게 한
+    사고(Next 의 RSC 페이로드가 자식을 <code>React.lazy</code> 참조로 넘기는
+    경로)에서는 뜨지 않았다. 게이트가 거짓이 되는 것은 <strong>서버
+    패스뿐</strong>이고 클라이언트에서는 이미 풀려 평범한 엘리먼트로
+    도착하는데, 경고는 그 클라이언트 이펙트에만 있었으니 <strong>양쪽 다
+    조용했다.</strong> <code>dashboard-shell</code> 이 <code>next dev</code>
+    에서 이 배선을 다시 띄우고 확인했다 — 브라우저 콘솔을 <code>ns-field</code>
+    로 걸러도 0건, 개발 서버 터미널도 0건. 원인(<code>$$typeof</code> 가
+    <code>Symbol(react.lazy)</code>)은 이 팀이 자기 Next 앱의
+    <code>node_modules</code> 안 <code>Field</code> 에 로그를 심어 계측해
+    찾아낸 것이고, 이번 0건 확인은 그 계측이 아니라 브라우저 콘솔을 걸러
+    보고 개발 서버 터미널을 읽은 것이다 — 원인과 확인 둘 다 이 팀이 알려준
+    것이지만 방법은 다르다. 이 저장소에는 Next 앱이 없어 우리가 직접
+    재현한 것은 아니다.
+  </p>
+  <p>
+    <strong>이번 태그는 두 번째 자리를 더한다.</strong> 첫 자리를 옮긴 것이
+    아니다. 게이트가 거짓인 채로 <strong>서버에서</strong> 렌더되면 렌더
+    본문에서 곧바로 <code>console.warn</code> 을 찍는다 — 판정을
+    <code>typeof window === "undefined"</code> 로 가른다. <code>v0.5.6</code>
+    의 이펙트 경고는 그대로 남는다 — 자식이 <code>null</code>·배열·문자열이거나
+    감싸지 않은 lazy 참조 자체라 애초에 단일 React 엘리먼트가 아닌 경우는
+    여전히 이 경고가 잡고, 인스턴스당 정확히 한 번 뜬다. <strong>두 자리는
+    렌더 패스 하나로 보면 배타적이지만, SSR 앱(Next 는 항상)은 같은 트리를
+    두 패스로 렌더하므로 비-엘리먼트 자식은 터미널과 브라우저 콘솔에 함께
+    뜬다</strong> — RSC 경로만 클라이언트에서 풀려 터미널에만 남는다. 자세한
+    경로별 대조는 <code>guide.html</code> 의 <code>Field</code> 절에 있다.
+  </p>
+  <p>
+    <strong>CI 가 잡을 수 있는 범위가 넓어진다 — 비-엘리먼트 자식 클래스만.</strong>
+    서버 경고는 <code>console.warn</code> 이라 <code>next build</code> 에도
+    그대로 남으므로, 그 stderr 를 보는 CI 파이프라인이면 잡을 수 있다.
+    <strong>RSC 경로(자식이 서버에서 만들어져 lazy 로 도착하는 경우)는 여전히
+    CI 로 못 잡는다</strong> — 프로덕션 빌드에서는 청크 경계가 달라 게이트가
+    애초에 참이 되므로, <code>next build</code> 는 이 경로를 재현하지 않는다.
+    이 결함의 가장 나쁜 성질(<code>v0.5.6</code> 까지 자동화된 감지 수단이
+    전혀 없던 것)은 RSC 경로에는 그대로 남는다. <strong>여전히 잡지 못하는
+    것도 있다</strong> — 자식이 엘리먼트이긴 하지만 그 래퍼가 주입받은
+    프롭을 labelable 요소까지 넘기지 않고 삼키면 똑같이 라벨이 끊기는데, 이
+    경우는 어느 쪽 경고도 뜨지 않는다. <code>v0.5.6</code> 절의 한계와 같다 —
+    과대 포장하지 않는다.
+  </p>
+  <p>
+    증상·계측 로그·경로별 콘솔 대조표, 그리고 Chrome 이 스스로 내는
+    <code>Incorrect use of &lt;label for=FORM_ELEMENT&gt;</code> 감지 경로와
+    자리가 둘인 근거는 <a href="./guide.html#ns-field">사용 안내의
+    <code>Field</code> 절</a>과 <code>docs/gotchas.md</code> 에 있다.
+  </p>
+
+  <h3>breaking — <code>ns-pagination</code> 번호 버튼의 접근 가능한 이름이 바뀐다</h3>
+  <p>
+    번호 버튼은 지금까지 보이는 글자 그대로 <code>"3"</code> 을 접근 가능한
+    이름으로 썼다. 이제 <code>aria-label</code> 이 그 이름을
+    <code>"3페이지"</code> 로 바꾼다 — 보이는 글자는 그대로 <code>3</code> 이다.
+    화면낭독기가 맥락 없는 "3" 대신 무엇의 3인지 읽고, 소비자가
+    <code>getByRole("button", { name: "3페이지" })</code> 처럼 역할과 이름으로
+    특정 페이지 버튼을 집을 수 있다 — 이름이 <code>"3"</code> 이면 화면의 다른
+    버튼(행 수 "3" 같은 것)과 겹쳐 그 수단이 무너진다. 실제 소비자가 이 충돌을
+    겪고 문서화되지 않은 <code>data-ns-page</code> 속성으로 내려갔었다 —
+    <code>data-ns-page</code> 는 포커스 복원에 쓰는 내부 훅이라 공개 계약이
+    아니다.
+  </p>
+  <p>
+    <strong>이 이름은 이전 태그까지 문서화된 계약이 아니었다</strong> —
+    <code>guide.html</code> 의 「번호 윈도우」는 이 태그 전까지 접근 가능한
+    이름을 전혀 언급하지 않았다. 그런데도 breaking 으로 적는 이유는 문서
+    여부가 아니라 <strong>관찰 가능한 동작이 바뀌었다는 사실</strong>이다 —
+    <code>getByRole("button", { name: "3" })</code> 처럼 <strong>정확히 일치하는
+    문자열</strong>로 이름을 고르던 테스트나 자동화는 이 태그를 받으면 깨질 수
+    있다 — <code>getByRole("button", { name: /3/ })</code> 나
+    <code>getByText("3")</code> 처럼 부분 일치나 화면 텍스트로 고르는 코드는
+    그대로 통과한다. 이제 이
+    이름은 <code>guide.html</code> 의 「번호 윈도우」에 <strong>공개 계약으로</strong>
+    적혀 있다 — 다음에 다시 바뀌면 그때는 이 절이 이미 있던 계약을 깨는
+    것이다.
+  </p>
+
+  <h3>그 밖의 <code>ns-pagination</code> 변경 — 경고 문구와 문서</h3>
+  <p>
+    <strong>범위 밖 <code>page</code> 의 clamp 는 누구 책임인가.</strong> 제어
+    모드에서 <code>page</code> 가 범위를 벗어나면 컴포넌트는 표시용으로만
+    clamp 하고 이벤트로 교정하지 않는다 — 제어 중인 값을 컴포넌트가 바꾸지
+    않는다는 규칙 그대로다. 그래서 목록에서 행이 지워져 페이지 수가 줄면,
+    소비자가 <code>page</code> 를 새 범위로 clamp 해서 넘겨야 화면과 상태가
+    다시 맞는다. 콘솔 경고 문구가 이제 그 사실과 유효 범위를 함께 말한다.
+    비제어 모드는 문구가 그대로다 — <code>page</code> 를 넘기는 경로 자체가
+    없어 소비자가 고칠 것이 없고, 표시와 이후 클릭이 clamp 된 값을 기준으로
+    이어져 스스로 회복한다. <strong>경고는 엘리먼트 인스턴스당 한 번</strong>
+    이라는 것도 <code>guide.html</code> 에 함께 적었다 — 값이 바뀌어 다시
+    범위를 벗어나도 두 번째 경고는 뜨지 않는다.
+  </p>
+  <p>
+    <strong>폭 고정은 소비자 글꼴에 달렸다.</strong>
+    <code>.ns-pagination-pages</code> 의 폭 고정은 마지막 페이지 번호가 언제나
+    가장 넓은 항목이어야 성립하고, 그 전제를 세우는 <code>tabular-nums</code> 는
+    소비자가 준 글꼴에 <code>tnum</code> 이 있을 때만 실제로 먹는다 — 없으면
+    선언은 남고 효과만 사라져 창에 든 번호에 따라 "이전"·"다음" 이 움직인다.
+    헤드리스 Blink 실측으로 110페이지에서 최대 26px, 12페이지에서도 10px
+    움직였다. <code>guide.html</code> 자신은 <code>system-ui</code> 가 첫
+    순위라 육안 확인으로는 드러나지 않는다 — 큰 목록에 붙이기 전에 소비자
+    자신의 글꼴로 확인해야 한다. 실측 대조표는 <code>docs/gotchas.md</code>
+    에 있다.
+  </p>
+
+  <h2 id="v0-5-6">v0.5.6</h2>
+  <p class="dist"><code>dist/</code> 변경</p>
+  <p>
+    <strong>React 의 <code>Field</code> 가 자식에 <code>id</code> 를 주입하지
+    못하면 경고한다.</strong> React 컴포넌트 하나가 소스를 바꿔서 <code>dist/</code>
+    가 바뀌지만 <strong>breaking 은 없다.</strong> <strong>런타임 동작은
+    바뀌지 않는다</strong> — 경고만 는다.
+  </p>
+  <p>
+    <code>Field</code> 는 자식이 <code>isValidElement</code> 를 통과할 때만
+    <code>id</code>·<code>aria-describedby</code> 등을 <code>cloneElement</code>
+    로 주입한다. 자식이 React 엘리먼트가 아니면 이 게이트가 거짓이 되어 주입
+    블록 전체가 조용히 건너뛰어지고, <code>&lt;label htmlFor&gt;</code> 는
+    아무것도 가리키지 않는다. <strong>그전에는 이것을 잡는 자동화된 수단이
+    없었다</strong> — jsdom 테스트에는 그 경계 자체가 없고 프로덕션 빌드는
+    정상이라 CI 도 못 잡는다. 개발 서버의 하이드레이션 불일치 경고는 그때도
+    났고, 소비자가 이 결함을 실제로 찾아낸 경로도 그것이다 — 다만 사람이
+    보고 있어야만 잡히는 수동 경로였다. 이제 게이트가 거짓이면 이펙트에서 인스턴스마다
+    <strong>정확히 한 번</strong> <code>console.warn</code> 이 찍힌다.
+  </p>
+  <p>
+    <strong>잡지 못하는 것도 있다.</strong> 자식이 엘리먼트이긴 하지만 그
+    래퍼가 주입받은 프롭을 labelable 요소까지 넘기지 않고 삼키면 똑같이
+    라벨이 끊기는데, 이 경고는 그것을 잡지 못한다. 자식이 프롭을 실제로
+    전달하는지는 <strong>정적으로 알 수 없다.</strong> 결과 검사(주입 후
+    <code>document.getElementById</code> 로 확인)도 시도했지만, 안쪽
+    컨트롤이 커스텀 엘리먼트인 경로에서 <code>id</code> 가 Lit 의
+    마이크로태스크 뒤에야 찍혀 정상 배선을 거짓 양성으로 잡았다 — 그래서
+    범위를 <code>!isValidElement(children)</code> 하나로 좁혔다.
+  </p>
+  <p>
+    원인은 <code>dashboard-shell</code> 이 자기 Next.js 앱의
+    <code>node_modules</code> 안 <code>Field</code> 에 로그를 심어 계측해
+    찾아준 것이다 — 이 저장소에는 Next 앱이 없어 우리가 직접 재현한 것은
+    아니다. Next 의 RSC 페이로드가 자식을 <code>React.lazy</code> 참조로
+    넘기는 경로가 있고, 그것이 청크 경계(<code>next dev</code> 에서만 나뉘는
+    경계)를 타면 게이트가 거짓이 된다. 자세한 증상·계측 로그·경고 범위를
+    잰 대조표는 <a href="./guide.html#ns-field">사용 안내의 <code>Field</code>
+    절</a>과 <code>docs/gotchas.md</code> 의 「<code>Field</code> 경고를
+    <code>!isValidElement</code> 하나로 좁힌 이유」에 있다.
+  </p>
+
+  <h2 id="v0-5-5">v0.5.5</h2>
+  <p class="dist"><code>dist/</code> 변경</p>
+  <p>
+    <strong>문서 위주 릴리스지만 <code>dist/</code> 도 바뀐다.</strong> React
+    shim 하나가 소스를 바꿔서다 — <strong>breaking 은 없다.</strong>
+  </p>
+  <p>
+    <strong><code>ns-sidebar</code> 가 여닫을 수 없는 배선을 경고한다.</strong>
+    <code>open</code> 도 <code>defaultOpen</code> 도 주지 않으면 이 사이드바는
+    스스로 열 방법이 없다 — 자기를 여닫는 버튼이 <code>ns-header</code> 에 있고
+    사이드바 자신에는 없기 때문이다. 이제 그 배선을 콘솔이 인스턴스마다
+    한 번 경고한다. <strong>동작은 바뀌지 않는다</strong> — 경고만 는다.
+  </p>
+  <p>
+    경고는 <strong>엘리먼트가 아니라 React shim</strong>(<code>Sidebar.tsx</code>)에
+    있다. 판정 자체(둘 다 <code>undefined</code> 인지)는 렌더 시점에 이미 끝나
+    있지만, 부작용을 커밋하는 자리는 <code>useEffect(…, [])</code> 다 — 렌더
+    바디에 두면 StrictMode 의 이중 호출로 두 번 찍힌다.
+  </p>
+  <p>
+    <strong>순수 HTML 소비자는 이 경고를 받지 않는다.</strong> 엘리먼트 쪽에
+    타이밍이 안전한 자리가 없어서다 — 지연 검사는 React 의 하이드레이션과
+    경합해 프로퍼티가 도착하기 전에 먼저 판정해 버린다. 엘리먼트 쪽 구현을
+    시도해 실측했더니 정상 배선에서도 거짓 양성이 났고, 그래서 뺐다. 순수
+    HTML 에서는 이 결함이 화면에서 곧바로 드러난다 — 사이드바가 그냥 닫힌
+    채로 열리지 않는다.
+  </p>
+  <p>
+    <strong>문서가 크게 늘었다</strong> — 전부 <code>guide.html</code> 안이다.
+    「소비자가 테스트할 때」 절이 새로 생겼다. <code>dashboard-shell</code> 이
+    자체 프리미티브 17개를 이 패키지로 이관하면서 실측으로 찾아낸 것을
+    허락을 받아 옮긴 것이고, 그 출처를 절 안에 그대로 밝힌다.
+  </p>
+  <p>
+    이 문서의 모든 컴포넌트 프로퍼티 표에 <strong><code>reflect</code> 칸</strong>이
+    생겼다 — 그 프로퍼티가 속성으로도 반영되는지, 그리고 <strong>반영에도
+    타이밍이 있다</strong>는 것(프로퍼티를 대입한 직후 동기로 읽으면 아직
+    없고 <code>updateComplete</code> 뒤에야 있다)을 함께 적는다.
+  </p>
+  <p>
+    React 의 <code>Field</code> 절에 <strong>커스텀 엘리먼트 자식과의 조합</strong>이
+    늘었다 — <code>inputId</code>·<code>inputDescribedby</code>·<code>inputInvalid</code>
+    로 라벨과 오류 문구를 커스텀 엘리먼트 안쪽 컨트롤까지 잇는 법, 렌더 직후
+    <strong>동기</strong> 조회가 실패하는 이유(반응형 프로퍼티가
+    <code>useLayoutEffect</code> 안에서만 세워지고 엘리먼트 갱신 자체는 그
+    뒤 비동기라서), 그리고 <code>Field</code> 는 클라이언트 컴포넌트 안에서
+    써야 한다는 것을 담았다.
+  </p>
+
+  <h2 id="v0-5-4">v0.5.4</h2>
+  <p class="dist"><code>dist/</code> 변경 · <strong>breaking 하나</strong></p>
+  <p>
+    <strong>소비자 보고를 반영했다.</strong> <code>dashboard-shell</code> 이
+    프리미티브 17개를 이 패키지로 이관하면서 실측으로 찾아낸 것들이고, 네 가지가
+    이 태그에 들어갔다. 마크업을 고쳐야 하는 변경은 없다.
+  </p>
+  <p>
+    <strong>직접 넘긴 <code>aria-invalid</code> 가 컴포넌트의 <code>invalid</code>
+    프롭을 더 이상 무력화하지 않는다.</strong> <code>Input</code>·<code>Textarea</code>·
+    <code>Select</code> 셋 다 지역 계산이 <code>{...rest}</code> 보다 <strong>앞</strong>에
+    있어서, 소비자가 <code>aria-invalid</code> 를 직접 넘기면 뒤에 펴진
+    <code>{...rest}</code> 가 그 값으로 지역 계산을 덮었다. 이제 <code>{...rest}</code>
+    를 먼저 펴고 병합을 <strong>뒤</strong>에서 하므로 둘 중 하나라도 참이면 invalid 다 —
+    <code>invalid</code> 가 참인데 <code>aria-invalid={false}</code> 를 직접
+    넘긴 경우만 전과 달리 소비자의 값이 더 이상 이기지 못한다.
+  </p>
+  <p>
+    <strong><code>Field</code> 안의 동작은 이 태그로 바뀌지 않는다.</strong>
+    <code>Field</code> 는 오류가 있을 때 <code>aria-invalid: true</code> 하나만
+    주입하고, 뒤에서 합쳐도 <code>true</code> 는 여전히 <code>true</code> 다 — 오류가
+    있으면 항상 이긴다. <code>&lt;Field error&gt;&lt;Textarea invalid={false} /&gt;&lt;/Field&gt;</code>
+    가 invalid 로 보이는 것과, <code>Field</code> 안에서 <code>invalid</code> 를
+    넘겨도 차이가 없는 것 — 소비자가 보고한 두 증상 — 은 이 릴리스 뒤에도 그대로다.
+    오류가 있는 필드의 컨트롤은 invalid 여야 한다는 것이 애초에 의도한 동작이라
+    고칠 결함이 아니었다.
+  </p>
+  <p>
+    <strong><code>Field</code> 와 <code>ns-multi-select</code> 를 함께 쓸 수 있다.</strong>
+    커스텀 엘리먼트는 labelable 이 아니라 호스트에 <code>id</code> 를 얹어도
+    <code>label for</code> 가 닿지 않았다. <code>Field</code> 가 이제 안쪽 컨트롤의
+    프로퍼티(<code>inputId</code>·<code>inputDescribedby</code>·<code>inputInvalid</code>)로
+    내려보내므로 라벨과 오류 문구가 실제로 이어진다.
+  </p>
+  <p>
+    소비자가 호스트에 직접 준 <code>id</code> 는 안전하다 — <code>Field</code> 가 그
+    값을 더 이상 읽지 않고 안쪽 input 에는 스스로 만든 id 를 쓴다. 다만 소비자가
+    <code>inputId</code> 를 직접 넘기고 있었다면 <code>Field</code> 가 그것을
+    <strong>덮어쓴다.</strong> 그리고 <code>@lit/react</code> 가 반응형 프로퍼티를
+    <code>useLayoutEffect</code> 안에서 설정하고 <code>ns-multi-select</code> 의 업데이트
+    자체는 Lit 이 그 뒤 비동기로 돌리므로, 렌더 직후 <strong>동기</strong> 조회
+    (<code>getByLabelText</code> 등)는 아직 안 붙은 라벨을 보고 실패할 수 있다 —
+    <code>await findByLabelText</code> 를 쓴다.
+  </p>
+  <p>
+    <strong><code>ns-multi-select</code> 에 <code>input-invalid</code> 가 생겼다.</strong>
+    안쪽 검색 입력의 <code>aria-invalid</code> 를 세울 통로가 없었다.
+    <code>input-id</code>·<code>input-describedby</code> 와 짝을 맞춘다 — 바로 위
+    <code>Field</code> 연동이 오류 상태를 내려보낼 때 이 프로퍼티를 쓴다.
+  </p>
+
+  <h3>breaking — 자식을 받지 않는 래퍼가 타입으로 막힌다</h3>
+  <p>
+    <code>NsPagination</code>·<code>NsMultiSelect</code>·<code>NsSkeleton</code>·
+    <code>PageHeading</code> 넷에 <code>children?: never</code> 를 얹었다. 앞의 둘은
+    Light DOM 이라 자식이 덮여 런타임 에러가 났다 — 그중 <code>NsPagination</code>
+    은 이 릴리스 전부터 문서가 경고하던 것을 컴파일러가 막는 경우다. 뒤의 둘은
+    슬롯이 없어 조용히 사라졌다.
+  </p>
+  <p>
+    <strong>타입 수준 변경이고 런타임 동작은 바뀌지 않는다.</strong> 오늘 빌드가
+    통과하는 소비자는 런타임에서 그대로 동작한다. 바뀌는 것은 이미 런타임에서
+    깨져 있던 마크업 — 예를 들어 <code>&lt;NsPagination&gt;…&lt;/NsPagination&gt;</code>
+    — 이 이제 컴파일 시점에 거부된다는 것뿐이다.
+  </p>
+
+  <h2 id="v0-5-3">v0.5.3</h2>
+  <p class="dist"><code>dist/</code> 변경</p>
+  <p>
+    <strong><code>ns-header</code> 밑줄이 다시 보인다.</strong> 헤더 아래 경계선이
+    스타일시트에는 있는데 화면에 나오지 않던 것을 고쳤다. 소비자가 할 일은
+    없다 — 설치하면 선이 돌아온다.
+  </p>
+  <p>
+    shadow 안의 <code>header</code> 가 <code>box-sizing</code> 없이
+    <code>height: 100%</code> 를 쓰고 있었다. 문서의
+    <code>* { box-sizing: border-box }</code> 리셋은 shadow 경계를 넘지 못하므로
+    그 요소는 CSS 초기값인 content-box 로 시작하고, 밑줄 1px 이 콘텐츠 상자
+    <strong>바깥에</strong> 붙어 호스트의 <code>--ns-header-height</code> 를 넘쳤다.
+    호스트 높이가 고정이라 넘친 1px 은 아래를 밀지 않고, 그 자리에 뒤에 오는
+    형제의 배경이 트리 순서로 나중에 칠해져 선을 통째로 덮었다.
+  </p>
+  <p>
+    <strong>그래서 셸이 배경색을 가진 소비자에게만 보였다.</strong> 이 저장소의
+    <a href="./guide.html">사용 안내</a>는 본문 배경이 투명해 덮을 것이 없었고,
+    선이 제자리보다 1px 아래에 그려진 채로 계속 보이고 있었다 — 문서 페이지가
+    결함 있는 상태를 정상으로 보여준 셈이다.
+  </p>
+  <p>
+    <strong>헤더 높이와 본문 위치는 바뀌지 않는다.</strong> 넘쳤던 1px 은 원래
+    레이아웃에 참여하지 않았으므로, 이 릴리스로 움직이는 것은 선 하나뿐이다.
+  </p>
+  <p>
+    <strong>대화상자를 열 때 닫기 버튼에 검정 링이 뜨던 것을 고쳤다.</strong>
+    <code>showModal()</code> 이 첫 포커스 가능 자손인 닫기 버튼을 잡고, Chrome 이
+    그 포커스를 <code>:focus-visible</code> 로 쳐서 링을 그렸다. 밝은 모드의
+    <code>--ns-color-accent</code> 가 거의 검정이라 테두리처럼 보였다. 이제 초기
+    포커스가 제목으로 가고 그 요소의 링은 꺼진다.
+  </p>
+  <p>
+    <strong>탭 순서와 접근성은 그대로다.</strong> 제목은 탭 순서에 들어가지 않으므로
+    <code>Tab</code> 은 여전히 닫기 버튼으로 가고, 포커스는 대화상자 안에 머무른다.
+    <strong>Safari 에서는 원래 이 링이 없었다</strong> — WebKit 은 모달의 초기
+    포커스를 <code>:focus-visible</code> 로 치지 않는다.
+  </p>
+  <p>
+    <strong><code>.ns-card</code> 가 컨테이너 밖으로 넘치던 것을 고쳤다.</strong>
+    <code>width: 100%</code> 에 테두리와 안쪽 여백을 얹으면서 <code>box-sizing</code>
+    이 빠져 있었다 — 같은 파일의 <code>.ns-button</code>·<code>.ns-input</code> 등
+    나머지 컨트롤은 전부 갖고 있던 속성이 <code>.ns-card</code> 하나만 없었다.
+    <strong><code>*</code> 리셋을 갖지 않은 순수 HTML 소비자에게만 영향이 있었다.</strong>
+    Tailwind 를 쓰는 소비자는 preflight 가 <code>box-sizing: border-box</code> 를
+    전역으로 공급해 이 자리를 대신 메워 줬으므로 아무 증상도 보지 못했다. 소비자가
+    할 일은 없다 — 설치하면 카드 폭이 컨테이너 안으로 들어온다.
+  </p>
+
+  <h2 id="v0-5-2">v0.5.2</h2>
+  <p class="dist"><code>dist/</code> 변경</p>
+  <p>
+    <strong>문서를 세 페이지로 나눴다.</strong> 지금까지 하나였던 문서가
+    <a href="./index.html">목차</a>·<a href="./guide.html">사용 안내</a>·이 페이지로
+    갈라졌다. 소비자가 할 일은 없다 — 코드는 주석만 바뀌었다.
+  </p>
+  <p>
+    <strong>이름이 바뀐 파일이 있다.</strong> 사용 안내가 <code>index.html</code> 에서
+    <code>guide.html</code> 로 옮겨갔다. <code>index.html</code> 은 두 페이지로 가는
+    목차로 남았다 — 그 이름은 우리가 고른 것이 아니라 브라우저가 디렉터리를 받았을 때
+    찾는 기본 문서라, 없애면 폴더를 여는 경로와 정적 호스팅이 함께 끊긴다.
+    문서를 <code>index.html</code> 경로로 북마크해 둔 사람은 목차로 도착한다.
+  </p>
+  <p>
+    <strong>v0.4.0 이하의 절을 지웠다.</strong> 이 페이지와 <code>README.md</code> 의
+    릴리스 표가 함께 v0.5.0 부터만 담는다. <strong>태그는 그대로 있다</strong> —
+    <code>v0.2.0</code>~<code>v0.4.0</code> 은 여전히 설치할 수 있고, 문서에서만 뺐다.
+  </p>
+  <p>
+    <code>dist/</code> 가 바뀌는 이유는 주석이다. 컴포넌트 스타일이
+    <code>css</code> 템플릿 리터럴이라 그 안의 주석이 번들에 문자열로 실린다 —
+    파일 이름을 가리키던 주석들이 <code>guide.html</code> 로 바뀌었다.
+    화면에 드러나는 변경은 없다.
+  </p>
+
+  <h2 id="v0-5-1">v0.5.1</h2>
+  <p class="dist"><code>dist/</code> 변경</p>
+  <p>
+    사이드바를 접을 때 글자가 찌그러지며 리플로우되던 것을 고쳤다. 안쪽
+    <code>nav</code> 가 <code>--ns-sidebar-width</code> 를 <code>min-width</code> 로
+    붙들고 <code>:host</code> 가 자르므로, 접히는 동안 내용이 열린 폭 그대로
+    잘려 사라진다 — 글자가 다시 배치되지 않는다. 그룹 헤딩도 줄바꿈 대신
+    말줄임표로 잘린다.
+  </p>
+  <p>
+    <strong>그래서 폭을 바꾸는 손잡이는 <code>--ns-sidebar-width</code> 토큰
+    하나다.</strong> <code>ns-sidebar { width: … }</code> 만 따로 덮는 것은 그 값이
+    토큰보다 좁지 않을 때만 안전하다 — 더 좁게 주면 내용은 여전히 토큰 폭
+    기준으로 배치된 채 그 좁은 폭에서 잘린다. 이 성질은 위의 <code>min-width</code>
+    고정에서 그대로 따라 나온다.
+  </p>
+
+  <h2 id="v0-5-0">v0.5.0</h2>
+  <p class="dist"><code>dist/</code> 변경 · <strong>breaking 둘</strong></p>
+  <p><strong>소비자가 마크업을 고쳐야 하는 것은 하나다.</strong></p>
+
+  <table>
+    <thead>
+      <tr><th>지금 (0.4.0)</th><th>바뀐 뒤 (0.5.0)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>&lt;ns-sidebar open&gt;</code></td><td><code>&lt;ns-sidebar default-open&gt;</code></td></tr>
+      <tr><td><code>&lt;NsSidebar open={x}&gt;</code></td><td>그대로 (제어 모드)</td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    <strong><code>&lt;ns-sidebar open&gt;</code> 은 조용히 무시되고 콘솔 경고가 뜬다.</strong>
+    <code>open</code> 이 프로퍼티 전용이 되어 관찰되지 않으므로 제어 모드로 들어가지도
+    않는다 — HTML 에서 초기 상태를 열어 두려면 <code>default-open</code> 이다.
+    React 의 제어 모드(<code>open={x}</code>)는 그대로다.
+  </p>
+  <p>
+    <strong>열린 폭은 15rem 그대로다.</strong> <code>--ns-sidebar-width</code> 의 뜻도
+    값도 바뀌지 않았으므로 이주 항목이 아니다(그 토큰이 <em>유일한</em> 손잡이가 된
+    경위는 <a href="#v0-5-1">v0.5.1</a> 에 있다). 바뀐 것은 <strong>닫힌 폭</strong>이다 —
+    <code>--ns-sidebar-width-collapsed</code> 가 <code>4rem</code> 에서 <code>0</code> 으로
+    내려가, 접은 사이드바가 좁은 띠를 남기지 않고 통째로 사라진다.
+  </p>
+  <p>
+    <strong>이 토큰을 덮어 좁은 레일을 되살릴 수는 없다.</strong> 값을 올리면 그만큼의
+    <strong>빈 자리</strong>가 예약될 뿐 그 안에는 아무것도 그려지지 않는다 —
+    <code>nav</code> 가 통째로 숨으므로 항목도, 제목도, 그 오른쪽 경계선조차 없고
+    <code>ns-sidebar</code> 의 배경색만 남는다. 이유가 둘이고 서로 독립이다.
+  </p>
+  <ol>
+    <li>
+      <strong>닫힌 사이드바의 내용을 감추는 것은 폭이 아니라 상태다.</strong> shadow 안에
+      <code>:host(:not([data-ns-open])) nav { visibility: hidden }</code> 가 있고, 이 규칙은
+      닫힘 폭이 얼마든 그대로 걸린다.
+    </li>
+    <li>
+      <strong>그 규칙이 없더라도 읽히는 띠가 되지 않는다.</strong> 0.4.0 에서 좁은 띠에
+      라벨을 숨기고 항목을 남기던 신호 프로퍼티 둘(<code>--ns-label-display</code> ·
+      <code>--ns-group-list-display</code>)이 0.5.0 에 없어졌고 <strong>되살리지 않는다.</strong>
+      둘이 없으면 띠에 보이는 것은 15rem 짜리 레이아웃의 왼쪽 끝을 자른 조각 —
+      잘린 제목과 잘린 라벨 — 이다.
+    </li>
+  </ol>
+  <p>
+    <strong>라이브러리가 레일을 다시 주지 않는 이유</strong>는 그것을 만들어 보고
+    물렀기 때문이다. 근거는 <code>docs/gotchas.md</code> 의 <strong>레일을 만들었다가
+    물렀다</strong> 에 있다. 레일이 필요한 프로젝트는 사이드바 밖에 자기 칼럼을 두고
+    이 컴포넌트를 그 오른쪽에 놓는다.
+  </p>
+  <p>
+    <strong>그래서 이 토큰이 정하는 것은 "닫혔을 때 본문을 얼마나 밀어 둘 것인가"
+    하나다.</strong> 접힌 상태에서도 본문이 화면 왼쪽 끝까지 오지 않게 하려면 값을 준다.
+  </p>
+  <script type="text/plain">
+    :root { --ns-sidebar-width-collapsed: 1rem }   /* 접으면 빈 1rem 이 남는다 */
+  </script>
+  <p>
+    <strong>닫힌 사이드바는 탭 순서에서도 빠진다.</strong> 폭 0 과
+    <code>overflow: hidden</code> 은 <strong>자르는</strong> 것이라 그것만으로는 보이지
+    않는 링크에 Tab 이 내려앉는다. 그래서 폭 전환이 끝나는 200ms 뒤에 안쪽
+    <code>nav</code> 를 <code>visibility: hidden</code> 으로 숨긴다 — 링크가 탭 순서와
+    접근성 트리에서 함께 빠지고, 여는 쪽에는 지연이 없어 즉시 보인다.
+    <strong>기대도 되는 보장이다.</strong> 딸려 오는 성질이 둘 있다: 닫는 200ms 안에는
+    아직 Tab 이 닿고, 닫는 순간 사이드바 안에 있던 포커스는 숨김이 도착할 때
+    <code>&lt;body&gt;</code> 로 떨어진다. 둘 다 "애니메이션 뒤에 숨긴다" 에 내재하는
+    절충이다.
+  </p>
+
+  <h3>breaking — <code>ns-nav-item</code> 의 <code>badge</code> 가 없어졌다</h3>
+  <p>
+    배지 사각형은 "접힌 사이드바에서 유일하게 남는 요소" 라는 이유로 있었고,
+    사이드바가 닫히면 통째로 사라지게 되면서 그 이유가 없어졌다.
+    <strong>속성을 그대로 두면 조용히 무시된다</strong> — 라벨 왼쪽이 비고 그 자리가 접힌다.
+  </p>
+  <p>
+    <strong>대안은 <code>leading</code> 슬롯이다.</strong> 원하는 요소를 그대로 넣는다 —
+    폴백이 아니라 그 자리의 유일한 내용이므로 분기할 것이 없다.
+  </p>
+  <script type="text/plain">
+    <!-- 0.4.0 -->
+    <ns-nav-item href="/users" label="사용자" badge="사"></ns-nav-item>
+
+    <!-- 0.5.0 — 아이콘 -->
+    <ns-nav-item href="/users" label="사용자">
+      <ns-icon slot="leading"><svg>…</svg></ns-icon>
+    </ns-nav-item>
+
+    <!-- 0.5.0 — 옛 배지와 같은 모양을 원하면 소비자가 그 상자를 만든다 -->
+    <ns-nav-item href="/users" label="사용자">
+      <span slot="leading" class="my-badge" aria-hidden="true">사</span>
+    </ns-nav-item>
+  </script>
+  <p>React 도 같다 — <code>badge</code> 프롭 대신 <code>slot="leading"</code> 을 붙인 자식을 넘긴다.</p>
+  <script type="text/plain">
+    <NsNavItem href="/users" label="사용자">
+      <NsIcon slot="leading"><Users /></NsIcon>
+    </NsNavItem>
+  </script>
+  <p>
+    <strong>아무것도 넣지 않는 것이 기본이다.</strong> 빈 슬롯은 상자도 <code>gap</code> 도
+    만들지 않으므로 라벨이 왼쪽 끝에 붙는다. <strong>일부 항목에만 <code>leading</code> 을
+    주면 줄이 들쭉날쭉해 보일 수 있다</strong> — 0.4.0 은 배지가 늘 자리를 차지해 정렬이
+    강제됐고, 0.5.0 은 그 강제를 놓았다. 한 목록 안에서는 전부 주거나 전부 비우는
+    쪽을 권한다.
+  </p>
+
+  <h3>그 밖에</h3>
+  <p>
+    <strong><code>ns-sidebar</code> 밖에서 최상위 <code>ns-nav-group</code> 을 세로로 쌓으면
+    사이가 24px 좁아진다.</strong> 0.4.0 은 첫 형제가 아닌 그룹의 wrapper 에
+    <code>padding-top: var(--ns-space-6)</code>(24px)을 얹었다. 그 규칙의
+    <code>:first-child</code> 가 화면과 어긋나게 세는 경우가 있어 지웠고, 남는 것은
+    헤딩 자신의 <code>padding-top: var(--ns-space-4)</code>(16px)뿐이다. 사이드바 안에서는
+    보이지 않는 차이지만, 그룹을 평범한 컨테이너에 쌓아 쓰던 소비자는 화면이 좁아진
+    것을 본다. 되돌리려면 소비자 문서 CSS 한 줄이면 된다 — 호스트는 문서 트리에
+    있으므로 이 규칙이 shadow 를 이긴다.
+  </p>
+  <script type="text/plain">
+    ns-nav-group + ns-nav-group { padding-top: 1.5rem }
+  </script>
+  <p>
+    <strong><code>ns-nav-group</code> 을 <code>ns-nav-group</code> 안에 중첩하면 하위
+    카테고리가 된다.</strong> 이번 릴리스가 더한 기능이고 breaking 이 아니다 — 새 태그도
+    새 속성도 없이 그룹이 자기 중첩을 스스로 판정한다. <code>collapsible</code> 은
+    <strong>단을 가리지 않는다</strong> — 최상위 그룹에 붙이면 그 그룹이 통째로 접히고(긴
+    네비게이션을 줄이는 데는 이쪽이 가장 크다), 하위 그룹에 붙이면 그 카테고리만
+    접힌다. <strong>0.4.0 마크업에 이미 있는 <code>collapsible</code> 은 옮길 필요가 없다.</strong>
+  </p>
+  <script type="text/plain">
+    <ns-sidebar default-open>
+      <ns-nav-group heading="관리">
+        <ns-nav-group heading="사용자" collapsible>
+          <ns-nav-item href="/users" label="목록"></ns-nav-item>
+        </ns-nav-group>
+        <ns-nav-item href="/logs" label="로그"></ns-nav-item>
+      </ns-nav-group>
+    </ns-sidebar>
+  </script>
+  <p>
+    <strong>새 이벤트는 없다.</strong> <code>ns-sidebar</code> 는 자기를 여닫는 버튼을
+    갖지 않으므로 <code>ns-toggle</code> 을 올리지 않는다 — 헤더의 토글을 받아 사이드바의
+    <code>open</code> 에 내려주는 배선은 0.4.0 과 같다.
+  </p>
+  </main>
+</div>
+
+<script src="./dist/bundle.umd.js"></script>
+
+<script>
+  /*
+    guide.html 의 배선을 이 페이지에 필요한 만큼만 옮긴 것이다. 배선은
+    **스크립트 요소 하나**이므로, 위쪽에서 예외가 던져지면 아래 전부가 실행되지
+    않는다. 그래서 순서가 guide.html 과 같다 — 예시 코드 변환이 가장 먼저다.
+  */
+  function dedent(html) {
+    const lines = html.replace(/^\n/, "").replace(/\s+$/, "").split("\n");
+    const indent = Math.min(
+      ...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length)
+    );
+    return lines.map((l) => l.slice(indent)).join("\n");
+  }
+
+  /*
+    실행하지 않는 예시는 <script type="text/plain"> 에 원문으로 담는다.
+    브라우저가 파싱하지 않으므로 이스케이프가 필요 없고, 변환 전까지는 화면에
+    보이지 않는다. 이 변환을 맨 앞에 두는 이유는 아래 배선이 던지면 예시 전부가
+    빈 화면으로 남는데 페이지는 멀쩡해 보여서 원인을 알아채기 어렵기 때문이다.
+  */
+  for (const src of document.querySelectorAll('script[type="text/plain"]')) {
+    const pre = document.createElement("pre");
+    pre.textContent = dedent(src.textContent);
+    src.replaceWith(pre);
+  }
+
+  // dist 가 없으면 셸이 통째로 비어 원인을 알 수 없다.
+  if (!customElements.get("ns-nav-item")) {
+    document.body.insertAdjacentHTML("afterbegin",
+      '<p class="missing-dist">dist 가 없습니다. 먼저 <code>npm run build</code> 를 실행하세요.</p>');
+  }
+
+  const changelogHeader = document.getElementById("changelog-header");
+  const changelogNav = document.getElementById("changelog-nav");
+
+  /*
+    셸은 제어 모드다. 시작부터 프로퍼티로 세워 반쪽 제어를 만들지 않는다 —
+    open 을 첫 토글에서만 대입하면 그때까지는 default-open 이 진실이고 그
+    뒤에는 프로퍼티가 진실이 된다.
+  */
+  changelogNav.open = true;
+
+  /*
+    ns-toggle 을 올리는 곳은 이 페이지의 헤더 하나다. 그래도 리스너는 document
+    가 아니라 그 헤더 엘리먼트에 붙인다 — 이벤트가 composed 라 조상에 붙이면
+    나중에 이 페이지에 데모를 더하는 순간 그것이 낸 것까지 받는다.
+  */
+  changelogHeader.addEventListener("ns-toggle", (e) => {
+    changelogHeader.sidebarOpen = e.detail.open;
+    changelogNav.open = e.detail.open;
+  });
+
+  // 같은 이유로 셸 사이드바에 붙인다.
+  changelogNav.addEventListener("ns-navigate", (e) => {
+    document.querySelector(e.detail.href)?.scrollIntoView({ behavior: "smooth" });
+    history.replaceState(null, "", e.detail.href);
+  });
+
+  // 스크롤에 따라 active 를 옮긴다. active 프로퍼티의 데모이기도 하다.
+  const navItems = [...changelogNav.querySelectorAll("ns-nav-item")];
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        for (const item of navItems) {
+          item.active = item.href === `#${entry.target.id}`;
+        }
+      }
+    },
+    { rootMargin: "0px 0px -70% 0px" },
+  );
+  for (const item of navItems) {
+    const target = document.querySelector(item.href);
+    if (target) observer.observe(target);
+  }
+</script>
+
+</body>
+</html>

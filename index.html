@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>common-ui 문서</title>
+<!--
+  **이 파일은 목차다. 내용은 guide.html 과 changelog.html 에 있다.**
+
+  원래 사용 문서가 index.html 이었다. 그 이름이 무엇을 담은 파일인지 말해 주지
+  않아 guide.html 로 옮겼는데, index.html 을 그냥 없앨 수는 없다. index.html 은
+  이름이 아니라 **관례** 다 — 디렉터리를 받은 브라우저와 정적 호스팅이 찾는 문서라,
+  지우면 폴더를 열거나 경로 끝을 `/` 로 주는 경로가 모두 죽는다. 그래서 그 자리를
+  링크 둘만 담은 최소 페이지가 지킨다.
+
+  **이 페이지에는 스크립트 배선도, ns-header 도, .ns-* 클래스도 없다.** 셋 다 이유가 있다.
+
+  (산문에 스크립트 태그와 스타일 태그를 리터럴로 적지 않는다. 문서 페이지의
+  구조 검사 넷 중 첫째가 그 문자열을 그냥 grep 으로 세므로, 설명하려고 적은
+  한 번이 배선 개수로 잡혀 검사를 거짓으로 만든다. changelog.html 이 같은
+  자리에서 한 번 걸렸다.)
+
+    - 스크립트: 이 페이지가 하는 일은 링크 둘이고, 링크는 소비자 브라우저가
+      스스로 한다. 배선이 필요 없는 페이지에 배선을 두면 그 배선이 무엇을 위한
+      것인지 아무도 모르는 채로 남는다.
+
+    - ns-header: 헤더의 토글 버튼은 늘 렌더되고 끄는 프로퍼티가 없다. 사이드바가
+      없는 페이지에 두면 눌러도 아무 일이 없는 죽은 버튼이 생긴다. 버튼은 shadow
+      안이라 문서 CSS 로 가릴 수도 없다. 셸을 쓰는 두 페이지와 겉모습이 달라지는
+      것보다 죽은 컨트롤이 나쁘므로 헤더를 쓰지 않는다.
+
+    - .ns-* 클래스: scripts/check-controls.mjs 가 controls.css 와 양방향으로
+      대조하는 문서는 **guide.html 한 곳** 이다. 이 페이지에 클래스 이름을 적으면
+      그 대조 밖에 놓여, 클래스가 바뀌는 날 여기만 조용히 스타일을 잃는다.
+      아래 스타일 블록은 tokens.css 의 토큰만 참조한다 — 의존이 파일 하나로 줄고,
+      그 하나는 check-tokens.mjs 가 지키는 단일 출처다.
+
+  그래서 불러오는 것도 dist/tokens.css 하나다. dist/ 가 없어도(아직 빌드하지 않은
+  저장소) 스타일만 빠지고 링크 둘은 그대로 동작한다. 목차가 빌드 상태에 매달릴
+  이유가 없다.
+
+  스타일 블록에 리터럴 색을 쓰지 않는다. check-tokens.mjs 의 규칙 ⑤ 가 이 파일까지
+  본다 — 리터럴 색은 정의상 두 모드를 함께 뒤집을 수 없다.
+-->
+<link rel="stylesheet" href="./dist/tokens.css">
+<style>
+  body {
+    margin: 0;
+    padding: var(--ns-space-8) var(--ns-space-6);
+    font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
+    color: var(--ns-color-fg);
+    background: var(--ns-color-surface-sunken);
+  }
+  main { max-width: 40rem; margin: 0 auto; }
+
+  h1 {
+    margin: 0;
+    font-size: var(--ns-font-size-xl);
+    line-height: var(--ns-line-height-xl);
+  }
+  p {
+    font-size: var(--ns-font-size-sm);
+    line-height: 1.7;
+    color: var(--ns-color-fg-body);
+  }
+  code {
+    font-size: var(--ns-font-size-xs);
+    background: var(--ns-color-surface-hover);
+    padding: 0 .25em;
+    border-radius: var(--ns-radius-badge);
+  }
+
+  /*
+    링크 둘. 목록 표식을 지우고 각 항목을 눌리는 면으로 넓힌다 — 제목 한 줄과
+    설명 한 줄이 한 덩어리로 읽혀야 어디로 가는지가 고르는 순간에 보인다.
+  */
+  ul { list-style: none; margin: var(--ns-space-8) 0 0; padding: 0; }
+  li + li { margin-top: var(--ns-space-3); }
+
+  li a {
+    display: block;
+    padding: var(--ns-space-4) var(--ns-space-5);
+    border: 1px solid var(--ns-color-line);
+    border-radius: var(--ns-radius-panel);
+    background: var(--ns-color-surface);
+    text-decoration: none;
+    color: inherit;
+  }
+  li a:hover { background: var(--ns-color-surface-hover); }
+  li a:focus-visible {
+    outline: 2px solid var(--ns-color-accent);
+    outline-offset: 2px;
+  }
+
+  li a strong {
+    display: block;
+    font-size: var(--ns-font-size-base);
+    line-height: var(--ns-line-height-base);
+    font-weight: var(--ns-weight-semibold);
+  }
+  li a span {
+    display: block;
+    margin-top: var(--ns-space-1);
+    font-size: var(--ns-font-size-sm);
+    line-height: var(--ns-line-height-sm);
+    color: var(--ns-color-fg-muted);
+  }
+</style>
+</head>
+<body>
+
+<main>
+  <h1>common-ui 문서</h1>
+  <p>
+    Next.js · React · 순수 HTML 에서 같은 방식으로 쓰는 대시보드 셸 웹 컴포넌트
+    라이브러리. 문서는 두 페이지이고, 이 파일은 그 둘로 보내는 목차다.
+  </p>
+
+  <ul>
+    <li>
+      <a href="./guide.html">
+        <strong>사용 안내 — guide.html</strong>
+        <span>설치와 셋업, 컴포넌트별 라이브 데모, 프로퍼티 · 이벤트 · 슬롯과 <code>.ns-*</code> 클래스 표</span>
+      </a>
+    </li>
+    <li>
+      <a href="./changelog.html">
+        <strong>버전 기록 — changelog.html</strong>
+        <span>태그마다 무엇이 왜 바뀌었는지와 이주 코드. <code>dist/</code> 가 바뀌었는지도 태그별로 적는다</span>
+      </a>
+    </li>
+  </ul>
+
+  <p>
+    두 페이지는 라이브 데모를 위해 옆의 <code>dist/</code> 를 읽는다. 설치된
+    패키지 안에서는 이미 들어 있고, 저장소를 직접 클론했다면
+    <code>npm run build</code> 를 한 번 실행한다.
+  </p>
+</main>
+
+</body>
+</html>
